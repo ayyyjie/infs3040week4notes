@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Procurement GP — Week 4 Study Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --asphalt:#0B0D10;
+    --asphalt-2:#15181D;
+    --asphalt-3:#1D2127;
+    --track-white:#F2F3F0;
+    --grey-400:#868D97;
+    --grey-600:#565C64;
+    --pit-red:#D62828;
+    --pit-red-dim:#7A1919;
+    --telemetry-green:#4ADE80;
+    --warning-amber:#FFB703;
+    --line: rgba(242,243,240,0.08);
+    --line-strong: rgba(242,243,240,0.16);
+    --font-display:'Titillium Web', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--asphalt);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(242,243,240,0.015) 39px, rgba(242,243,240,0.015) 40px);
+    color:var(--track-white);
+    font-family:var(--font-body);
+    min-height:100vh;
+    padding:0 0 60px 0;
+  }
+  a{color:inherit;}
+
+  /* ===== HEADER / TRACK BAR ===== */
+  header{
+    padding:28px 24px 20px;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    background:rgba(11,13,16,0.92);
+    backdrop-filter:blur(8px);
+    z-index:50;
+  }
+  .header-inner{
+    max-width:980px;
+    margin:0 auto;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.18em;
+    color:var(--pit-red);
+    text-transform:uppercase;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:900;
+    font-size:clamp(28px,5vw,42px);
+    letter-spacing:-0.01em;
+    margin:0;
+    line-height:0.95;
+  }
+  h1 span{color:var(--grey-400); font-weight:600;}
+  .lap-counter{
+    font-family:var(--font-mono);
+    text-align:right;
+    font-size:13px;
+    color:var(--grey-400);
+  }
+  .lap-counter b{
+    display:block;
+    font-size:28px;
+    color:var(--telemetry-green);
+    font-weight:700;
+    line-height:1;
+    margin-bottom:2px;
+  }
+
+  /* track progress */
+  .track{
+    max-width:980px;
+    margin:18px auto 0;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .track-seg{
+    flex:1;
+    height:5px;
+    background:var(--asphalt-3);
+    border-radius:3px;
+    position:relative;
+    overflow:hidden;
+  }
+  .track-seg i{
+    display:block;
+    height:100%;
+    width:0%;
+    background:var(--telemetry-green);
+    transition:width .5s ease;
+  }
+  .track-seg.done i{width:100%;}
+  .track-seg.active i{background:var(--warning-amber);}
+
+  /* ===== NAV ===== */
+  nav{
+    max-width:980px;
+    margin:22px auto 0;
+    padding:0 24px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .tab{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    background:var(--asphalt-2);
+    border:1px solid var(--line);
+    color:var(--grey-400);
+    padding:10px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:all .15s ease;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .tab .dot{width:6px;height:6px;border-radius:50%;background:var(--grey-600);flex-shrink:0;}
+  .tab:hover{border-color:var(--line-strong); color:var(--track-white);}
+  .tab.active{background:var(--pit-red); border-color:var(--pit-red); color:#fff;}
+  .tab.active .dot{background:#fff;}
+  .tab.complete .dot{background:var(--telemetry-green);}
+  .tab:focus-visible{outline:2px solid var(--warning-amber); outline-offset:2px;}
+
+  /* ===== MAIN ===== */
+  main{max-width:980px; margin:0 auto; padding:28px 24px 0;}
+  .panel{display:none; animation:fadein .35s ease;}
+  .panel.active{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .panel-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:18px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+  }
+  .panel-head h2{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:24px;
+    margin:0;
+  }
+  .panel-head .sector-tag{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--grey-400);
+    letter-spacing:0.1em;
+  }
+
+  .card{
+    background:var(--asphalt-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    margin-bottom:14px;
+  }
+  .card h3{
+    font-family:var(--font-display);
+    font-size:16px;
+    font-weight:700;
+    margin:0 0 10px;
+    color:var(--warning-amber);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .card h3 small{
+    font-family:var(--font-mono);
+    font-size:10px;
+    color:var(--grey-600);
+    font-weight:400;
+    letter-spacing:0.08em;
+  }
+  .card p, .card li{font-size:14.5px; line-height:1.6; color:#D7D9DA;}
+  .card ul{margin:6px 0; padding-left:20px;}
+  .card ul li{margin-bottom:4px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr;}}
+
+  table.telemetry{width:100%; border-collapse:collapse; font-size:14px; margin-top:4px;}
+  table.telemetry th{
+    text-align:left; font-family:var(--font-mono); font-size:10.5px; letter-spacing:0.08em;
+    color:var(--grey-400); text-transform:uppercase; padding:6px 8px; border-bottom:1px solid var(--line-strong);
+  }
+  table.telemetry td{padding:8px; border-bottom:1px solid var(--line); color:#D7D9DA;}
+  table.telemetry tr:last-child td{border-bottom:none;}
+
+  /* ===== FLASHCARDS ===== */
+  .flash-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-top:8px;}
+  .flashcard{
+    perspective:1000px;
+    height:130px;
+    cursor:pointer;
+  }
+  .flashcard-inner{
+    position:relative; width:100%; height:100%;
+    transform-style:preserve-3d;
+    transition:transform .5s cubic-bezier(.4,.2,.2,1);
+  }
+  .flashcard.flipped .flashcard-inner{transform:rotateY(180deg);}
+  .flashcard-face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    border-radius:8px;
+    border:1px solid var(--line-strong);
+    padding:14px;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    font-size:13.5px;
+    line-height:1.4;
+  }
+  .flashcard-face.front{background:var(--asphalt-3); font-family:var(--font-display); font-weight:700; font-size:15px;}
+  .flashcard-face.back{background:var(--pit-red-dim); transform:rotateY(180deg); color:#FDEEEE;}
+  .flashcard:focus-visible .flashcard-face{outline:2px solid var(--warning-amber);}
+
+  /* ===== QUIZ ===== */
+  .quiz-box{border:1px solid var(--line-strong); border-radius:var(--radius); padding:18px 20px; background:var(--asphalt-3);}
+  .quiz-box .qnum{font-family:var(--font-mono); font-size:11px; color:var(--pit-red); letter-spacing:0.1em; margin-bottom:6px;}
+  .quiz-box .qtext{font-size:16px; font-weight:600; margin-bottom:14px;}
+  .qoptions{display:flex; flex-direction:column; gap:8px;}
+  .qoption{
+    text-align:left; background:var(--asphalt-2); border:1px solid var(--line); color:var(--track-white);
+    padding:11px 14px; border-radius:6px; font-size:14px; cursor:pointer; font-family:var(--font-body);
+    transition:all .12s ease;
+  }
+  .qoption:hover{border-color:var(--line-strong);}
+  .qoption:focus-visible{outline:2px solid var(--warning-amber);}
+  .qoption.correct{background:rgba(74,222,128,0.15); border-color:var(--telemetry-green); color:var(--telemetry-green);}
+  .qoption.wrong{background:rgba(214,40,40,0.18); border-color:var(--pit-red); color:#FDBABA;}
+  .qoption[disabled]{cursor:default;}
+  .quiz-feedback{margin-top:12px; font-size:13.5px; font-family:var(--font-mono); color:var(--grey-400); min-height:18px;}
+  .quiz-nav{display:flex; justify-content:space-between; align-items:center; margin-top:16px;}
+  .btn{
+    font-family:var(--font-mono); font-size:12px; letter-spacing:0.06em; text-transform:uppercase;
+    background:var(--pit-red); color:#fff; border:none; padding:10px 18px; border-radius:6px; cursor:pointer;
+    transition:filter .15s ease;
+  }
+  .btn:hover{filter:brightness(1.1);}
+  .btn:focus-visible{outline:2px solid var(--warning-amber); outline-offset:2px;}
+  .btn.ghost{background:transparent; border:1px solid var(--line-strong); color:var(--grey-400);}
+  .quiz-score{font-family:var(--font-mono); font-size:12px; color:var(--grey-400);}
+  .quiz-score b{color:var(--telemetry-green);}
+
+  .flag-banner{
+    margin-top:18px; padding:16px 20px; border-radius:var(--radius);
+    background:repeating-linear-gradient(45deg, #1a1c20, #1a1c20 12px, #26282d 12px, #26282d 24px);
+    border:1px solid var(--line-strong);
+    text-align:center; font-family:var(--font-display); font-weight:700; font-size:15px;
+    display:none;
+  }
+  .flag-banner.show{display:block;}
+
+  footer{max-width:980px; margin:40px auto 0; padding:0 24px; color:var(--grey-600); font-family:var(--font-mono); font-size:11px; text-align:center;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <p class="eyebrow">INFS3040 &middot; Enterprise Systems &amp; Integrated Business</p>
+      <h1>PROCUREMENT <span>GP</span></h1>
+      <p class="eyebrow" style="color:var(--grey-400); margin-top:4px;">Week 4 — Procurement (Part 1)</p>
+    </div>
+    <div class="lap-counter">
+      <b id="lapCount">0/4</b>
+      SECTORS CLEARED
+    </div>
+  </div>
+  <div class="track" id="trackBar"></div>
+</header>
+
+<nav id="tabNav"></nav>
+
+<main>
+
+  <!-- SECTOR 1: ORG STRUCTURE -->
+  <section class="panel" data-panel="0">
+    <div class="panel-head">
+      <h2>Organisational Data (Structures)</h2>
+      <span class="sector-tag">SECTOR 1 / 4</span>
+    </div>
+
+    <div class="card">
+      <h3>The Hierarchy <small>CLIENT → COMPANY CODE → PLANT → STORAGE LOCATION</small></h3>
+      <p>A <b>Storage Location</b> sits inside a Plant — a place materials are physically kept (raw material, WIP, finished goods). Every plant needs at least one; a storage location belongs to exactly one plant.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Purchasing Organization <small>STRATEGIC</small></h3>
+        <ul>
+          <li>Identifies &amp; evaluates vendors</li>
+          <li>Negotiates contracts, pricing, terms</li>
+          <li>Exists at 3 possible levels: Enterprise, Company, or Plant</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Purchasing Group <small>OPERATIONAL</small></h3>
+        <ul>
+          <li>Runs day-to-day purchasing activity</li>
+          <li>Can be internal OR external (e.g. a real estate agent)</li>
+          <li>Not formally tied to a Purchasing Organization</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>GBI Example — Extended to Canada &amp; Australia</h3>
+      <table class="telemetry">
+        <tr><th>Level</th><th>Codes</th></tr>
+        <tr><td>Central Purch. Org (global)</td><td>GL00</td></tr>
+        <tr><td>Company-level Purch. Orgs</td><td>US00 · CA00 · DE00 · AU00</td></tr>
+        <tr><td>Purchasing Groups (regional)</td><td>North America (N00) · Europe (E00) · Asia (A00)</td></tr>
+        <tr><td>Plants</td><td>Dallas (DL00) · Miami (MI00) · San Diego (SD00) · Toronto (TO00) · Heidelberg (HD00) · Hamburg (HH00) · Perth (PE00)</td></tr>
+      </table>
+    </div>
+
+    <div class="quiz-slot" data-quiz="0"></div>
+  </section>
+
+  <!-- SECTOR 2: MASTER DATA -->
+  <section class="panel" data-panel="1">
+    <div class="panel-head">
+      <h2>Master Data</h2>
+      <span class="sector-tag">SECTOR 2 / 4</span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Vendor Master</h3>
+        <p><b>Every vendor must have one.</b> Maintained by Purchasing &amp; Accounting.</p>
+        <ul>
+          <li>General data (client-level): name, address, comms</li>
+          <li>Accounting data (company code-level): payment terms, bank</li>
+          <li>Purchasing org data: specific to each Purch. Org</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Material Master</h3>
+        <p>Used by nearly every SAP component — split into <b>Views</b> (Basic, Sales, Purchasing, MRP, Forecasting, Plant/Storage, Accounting, Controlling, Quality).</p>
+        <p>Same material can hold different data per org level — e.g. Purchasing data at MI00+TG00 vs SD00+TG00.</p>
+      </div>
+      <div class="card">
+        <h3>Purchasing Info Record</h3>
+        <p>Links one specific <b>vendor + material</b> pair.</p>
+        <ul>
+          <li>Pricing/conditions, last PO</li>
+          <li>Delivery tolerances, lead times</li>
+          <li>Vendor evaluation data</li>
+          <li>Defaults into new POs</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Conditions</h3>
+        <p>Pricing, discounts, taxes, freight — but based on <b>broader contracts/agreements</b>, not one vendor-material pair.</p>
+        <p style="color:var(--warning-amber); font-family:var(--font-mono); font-size:12.5px;">Info Record = vendor + material specific.<br>Conditions = contract-level, broader.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Flashcard Pit Lane <small>CLICK TO FLIP</small></h3>
+      <div class="flash-grid" id="flashGrid"></div>
+    </div>
+
+    <div class="quiz-slot" data-quiz="1"></div>
+  </section>
+
+  <!-- SECTOR 3: DOCUMENTS -->
+  <section class="panel" data-panel="2">
+    <div class="panel-head">
+      <h2>Transactions &amp; Documents</h2>
+      <span class="sector-tag">SECTOR 3 / 4</span>
+    </div>
+
+    <div class="card">
+      <h3>How a Transaction is Built</h3>
+      <p>Organisational Data + Master Data + Situational Data → <b>Transaction</b> → recorded in a <b>Document</b>.</p>
+      <p>Documents are <b>numbered</b> and <b>permanent</b> — cannot be deleted. This is the backbone of SAP's internal control system, a legal requirement in most countries.</p>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Document Types</h3>
+        <ul>
+          <li>Financial Accounting (FI) Documents</li>
+          <li>Management Accounting / Controlling (CO) Documents</li>
+          <li>Material Documents</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Procurement Race Line</h3>
+        <p style="font-family:var(--font-mono); font-size:13px; line-height:2; color:var(--telemetry-green);">
+          Purchase Requisition<br>
+          → Request for Quotation<br>
+          → Quotation<br>
+          → <b style="color:var(--warning-amber);">Purchase Order</b><br>
+          → <b style="color:var(--warning-amber);">Goods Receipt</b><br>
+          → <b style="color:var(--warning-amber);">Invoice</b>
+        </p>
+      </div>
+    </div>
+
+    <div class="quiz-slot" data-quiz="2"></div>
+  </section>
+
+  <!-- SECTOR 4: REPORTING -->
+  <section class="panel" data-panel="3">
+    <div class="panel-head">
+      <h2>Reporting</h2>
+      <span class="sector-tag">SECTOR 4 / 4</span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>OLTP</h3>
+        <p>Online Transaction Processing — executes process steps quickly. Day-to-day operations.</p>
+      </div>
+      <div class="card">
+        <h3>OLAP</h3>
+        <p>Online Analytic Processing — provides an analysis environment via information systems.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Four Types of Reporting</h3>
+      <table class="telemetry">
+        <tr><th>Type</th><th>What it is</th></tr>
+        <tr><td>Work Lists</td><td>Tasks scheduled to be done — e.g. open Purchase Requisitions needing a vendor assigned</td></tr>
+        <tr><td>Online Lists</td><td>List displays of documents (transaction / material / financial), via SAP List Viewer</td></tr>
+        <tr><td>Information Systems</td><td>SAP ECC 6.0's built-in reporting — fairly limited</td></tr>
+        <tr><td>Business Intelligence</td><td>Dashboards, ad hoc reporting (e.g. SAP BusinessObjects) — more advanced, many vendors offer it</td></tr>
+      </table>
+    </div>
+
+    <div class="quiz-slot" data-quiz="3"></div>
+  </section>
+
+  <!-- FINAL LAP: FULL GRID QUIZ -->
+  <section class="panel" data-panel="4">
+    <div class="panel-head">
+      <h2>Final Lap — Full Grid Quiz</h2>
+      <span class="sector-tag">QUALIFYING · ALL 4 SECTORS</span>
+    </div>
+
+    <div class="card" id="finalIntro">
+      <h3>Race Day</h3>
+      <p>All 12 questions from every sector, shuffled into one qualifying run. No hints from the cards this time — see what actually stuck.</p>
+      <button class="btn" id="startFinal">Start Final Lap →</button>
+    </div>
+
+    <div id="finalQuizWrap"></div>
+
+    <div class="flag-banner" id="flagBanner"></div>
+  </section>
+
+</main>
+
+<footer>PROCUREMENT GP · WEEK 4 STUDY TELEMETRY · INFS3040</footer>
+
+<script>
+(function(){
+
+  // ---------- DATA ----------
+  const sectorNames = ["Org Structure","Master Data","Documents","Reporting","Final Lap"];
+
+  const flashcards = [
+    {front:"Purchasing Organization", back:"Strategic: vendor selection, contract & price negotiation. 3 possible levels: Enterprise, Company, Plant."},
+    {front:"Purchasing Group", back:"Operational: day-to-day buying. Can be internal or external. NOT tied to a Purchasing Organization."},
+    {front:"Vendor Master", back:"All data needed to transact with a supplier. Every vendor MUST have one."},
+    {front:"Material Master", back:"All data needed to manage a material, split into functional Views (Basic, Sales, Purchasing, MRP...)."},
+    {front:"Info Record", back:"Links ONE specific vendor + material pair. Defaults into new Purchase Orders."},
+    {front:"Conditions", back:"Pricing/discounts/freight from broader contracts — NOT tied to one vendor-material pair."}
+  ];
+
+  const quizzes = [
+    // Sector 0 — Org Structure
+    [
+      {q:"A Storage Location can belong to how many plants?", opts:["Only one","Up to three","As many as needed","None — it's client-wide"], correct:0},
+      {q:"Which activity belongs to the Purchasing Organization, not the Purchasing Group?", opts:["Day-to-day order placing","Negotiating vendor contracts","Receiving goods","Posting invoices"], correct:1},
+      {q:"At how many possible levels can a Purchasing Organization exist?", opts:["1","2","3","4"], correct:2}
+    ],
+    // Sector 1 — Master Data
+    [
+      {q:"Which master data record is mandatory for EVERY vendor?", opts:["Info Record","Vendor Master","Conditions record","Material View"], correct:1},
+      {q:"What uniquely defines a Purchasing Info Record?", opts:["A single vendor only","A single material only","A specific vendor + material combination","A specific plant only"], correct:2},
+      {q:"Conditions differ from Info Records because they are:", opts:["Tied to one vendor-material pair","Based on broader contracts/agreements, not one pair","Only used for Sales, not Purchasing","Never used to build Purchase Orders"], correct:1}
+    ],
+    // Sector 2 — Documents
+    [
+      {q:"What are the two defining traits of an SAP document?", opts:["Numbered and permanent (cannot be deleted)","Editable and optional","Encrypted and temporary","Approved and archived only"], correct:0},
+      {q:"What comes right after the Purchase Order in the procurement flow?", opts:["Purchase Requisition","Request for Quotation","Goods Receipt","Quotation"], correct:2},
+      {q:"Material Documents, FI Documents, and CO Documents are all examples of:", opts:["Master data","Organisational structures","Data record documents","Info Records"], correct:2}
+    ],
+    // Sector 3 — Reporting
+    [
+      {q:"Which processing type 'helps execute process steps quickly'?", opts:["OLAP","OLTP","BI","MRP"], correct:1},
+      {q:"A list of open Purchase Requisitions waiting for a vendor to be assigned is an example of a:", opts:["Online list","Work list","BI dashboard","Info Record"], correct:1},
+      {q:"Which reporting type offers dashboards and ad hoc reporting, available from many vendors?", opts:["Work lists","Online lists","Information Systems (ECC 6.0)","Business Intelligence"], correct:3}
+    ]
+  ];
+
+  // ---------- STATE ----------
+  const state = {
+    activeSector: 0,
+    sectorComplete: [false,false,false,false,false],
+    quizIndex: [0,0,0,0],
+    quizScore: [0,0,0,0],
+    quizAnswered: [[],[],[],[]]
+  };
+
+  // ---------- BUILD NAV ----------
+  const tabNav = document.getElementById('tabNav');
+  sectorNames.forEach((name,i)=>{
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (i===0 ? ' active':'');
+    btn.setAttribute('data-idx', i);
+    btn.innerHTML = `<span class="dot"></span>${i<4 ? 'S'+(i+1)+' · ':''}${name}`;
+    btn.addEventListener('click', ()=> switchSector(i));
+    tabNav.appendChild(btn);
+  });
+
+  // ---------- BUILD TRACK BAR ----------
+  const trackBar = document.getElementById('trackBar');
+  for(let i=0;i<4;i++){
+    const seg = document.createElement('div');
+    seg.className = 'track-seg';
+    seg.setAttribute('data-idx', i);
+    seg.innerHTML = '<i></i>';
+    trackBar.appendChild(seg);
+  }
+
+  function switchSector(i){
+    state.activeSector = i;
+    document.querySelectorAll('.panel').forEach(p=> p.classList.toggle('active', +p.dataset.panel === i));
+    document.querySelectorAll('.tab').forEach(t=> t.classList.toggle('active', +t.dataset.idx === i));
+    updateTrack();
+  }
+
+  function updateTrack(){
+    document.querySelectorAll('.track-seg').forEach(seg=>{
+      const idx = +seg.dataset.idx;
+      seg.classList.toggle('done', state.sectorComplete[idx]);
+      seg.classList.toggle('active', idx === state.activeSector);
+    });
+    document.querySelectorAll('.tab').forEach(t=>{
+      const idx = +t.dataset.idx;
+      if(idx<4) t.classList.toggle('complete', state.sectorComplete[idx]);
+    });
+    const cleared = state.sectorComplete.slice(0,4).filter(Boolean).length;
+    document.getElementById('lapCount').textContent = cleared + '/4';
+  }
+
+  // ---------- FLASHCARDS ----------
+  const flashGrid = document.getElementById('flashGrid');
+  flashcards.forEach((f,i)=>{
+    const card = document.createElement('div');
+    card.className = 'flashcard';
+    card.tabIndex = 0;
+    card.innerHTML = `
+      <div class="flashcard-inner">
+        <div class="flashcard-face front">${f.front}</div>
+        <div class="flashcard-face back">${f.back}</div>
+      </div>`;
+    const flip = ()=> card.classList.toggle('flipped');
+    card.addEventListener('click', flip);
+    card.addEventListener('keydown', e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); flip(); } });
+    flashGrid.appendChild(card);
+  });
+
+  // ---------- QUIZZES ----------
+  document.querySelectorAll('.quiz-slot').forEach(slot=>{
+    const sIdx = +slot.dataset.quiz;
+    renderQuiz(slot, sIdx);
+  });
+
+  function renderQuiz(slot, sIdx){
+    const qi = state.quizIndex[sIdx];
+    const total = quizzes[sIdx].length;
+    const q = quizzes[sIdx][qi];
+    const alreadyAnswered = state.quizAnswered[sIdx][qi] !== undefined;
+
+    slot.innerHTML = `
+      <div class="quiz-box">
+        <div class="qnum">TELEMETRY CHECK · Q${qi+1} / ${total}</div>
+        <div class="qtext">${q.q}</div>
+        <div class="qoptions"></div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-score">SCORE: <b>${state.quizScore[sIdx]}</b> / ${total}</span>
+          <button class="btn ghost nextBtn" style="display:none;">${qi+1<total ? 'Next →' : 'Finish Sector 🏁'}</button>
+        </div>
+      </div>`;
+
+    const optWrap = slot.querySelector('.qoptions');
+    const feedback = slot.querySelector('.quiz-feedback');
+    const nextBtn = slot.querySelector('.nextBtn');
+
+    q.opts.forEach((opt,oi)=>{
+      const b = document.createElement('button');
+      b.className = 'qoption';
+      b.textContent = opt;
+      b.addEventListener('click', ()=> answer(oi));
+      optWrap.appendChild(b);
+    });
+
+    if(alreadyAnswered){
+      lockOptions(state.quizAnswered[sIdx][qi]);
+    }
+
+    function answer(oi){
+      if(state.quizAnswered[sIdx][qi] !== undefined) return;
+      state.quizAnswered[sIdx][qi] = oi;
+      if(oi === q.correct){
+        state.quizScore[sIdx]++;
+        feedback.textContent = '✓ CLEAN LAP — correct.';
+        feedback.style.color = 'var(--telemetry-green)';
+      } else {
+        feedback.textContent = '✗ OFF TRACK — check the highlighted answer.';
+        feedback.style.color = 'var(--pit-red)';
+      }
+      lockOptions(oi);
+    }
+
+    function lockOptions(chosenIdx){
+      const buttons = optWrap.querySelectorAll('.qoption');
+      buttons.forEach((b,oi)=>{
+        b.disabled = true;
+        if(oi === q.correct) b.classList.add('correct');
+        else if(oi === chosenIdx) b.classList.add('wrong');
+      });
+      slot.querySelector('.quiz-score').innerHTML = `SCORE: <b>${state.quizScore[sIdx]}</b> / ${total}`;
+      nextBtn.style.display = 'inline-block';
+    }
+
+    nextBtn.addEventListener('click', ()=>{
+      if(qi+1 < total){
+        state.quizIndex[sIdx]++;
+        renderQuiz(slot, sIdx);
+      } else {
+        state.sectorComplete[sIdx] = true;
+        updateTrack();
+        feedback.textContent = `🏁 Sector complete — ${state.quizScore[sIdx]}/${total} correct.`;
+        feedback.style.color = 'var(--warning-amber)';
+        nextBtn.style.display = 'none';
+      }
+    });
+  }
+
+  // ---------- FINAL LAP: COMBINED QUIZ ----------
+  const finalPool = [];
+  quizzes.forEach((sectorQs, sIdx)=>{
+    sectorQs.forEach(q=> finalPool.push(Object.assign({sector: sectorNames[sIdx]}, q)));
+  });
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  const finalState = { order: [], idx: 0, score: 0, started: false };
+  const finalWrap = document.getElementById('finalQuizWrap');
+  const finalIntro = document.getElementById('finalIntro');
+  const flagBanner = document.getElementById('flagBanner');
+  const startBtn = document.getElementById('startFinal');
+
+  startBtn.addEventListener('click', ()=>{
+    finalState.order = shuffle(finalPool);
+    finalState.idx = 0;
+    finalState.score = 0;
+    finalState.started = true;
+    finalIntro.style.display = 'none';
+    flagBanner.classList.remove('show');
+    renderFinalQ();
+  });
+
+  function renderFinalQ(){
+    const total = finalState.order.length;
+    const qi = finalState.idx;
+    const q = finalState.order[qi];
+
+    finalWrap.innerHTML = `
+      <div class="quiz-box">
+        <div class="qnum">FINAL LAP · Q${qi+1} / ${total} · ${q.sector.toUpperCase()}</div>
+        <div class="qtext">${q.q}</div>
+        <div class="qoptions"></div>
+        <div class="quiz-feedback"></div>
+        <div class="quiz-nav">
+          <span class="quiz-score">SCORE: <b>${finalState.score}</b> / ${total}</span>
+          <button class="btn ghost nextFinalBtn" style="display:none;">${qi+1<total ? 'Next →' : 'See Result 🏁'}</button>
+        </div>
+      </div>`;
+
+    const optWrap = finalWrap.querySelector('.qoptions');
+    const feedback = finalWrap.querySelector('.quiz-feedback');
+    const nextBtn = finalWrap.querySelector('.nextFinalBtn');
+
+    q.opts.forEach((opt,oi)=>{
+      const b = document.createElement('button');
+      b.className = 'qoption';
+      b.textContent = opt;
+      b.addEventListener('click', ()=> answer(oi));
+      optWrap.appendChild(b);
+    });
+
+    function answer(oi){
+      const buttons = optWrap.querySelectorAll('.qoption');
+      buttons.forEach(b=> b.disabled = true);
+      buttons.forEach((b,idx)=>{
+        if(idx === q.correct) b.classList.add('correct');
+        else if(idx === oi) b.classList.add('wrong');
+      });
+      if(oi === q.correct){
+        finalState.score++;
+        feedback.textContent = '✓ CLEAN LAP — correct.';
+        feedback.style.color = 'var(--telemetry-green)';
+      } else {
+        feedback.textContent = '✗ OFF TRACK — check the highlighted answer.';
+        feedback.style.color = 'var(--pit-red)';
+      }
+      finalWrap.querySelector('.quiz-score').innerHTML = `SCORE: <b>${finalState.score}</b> / ${total}`;
+      nextBtn.style.display = 'inline-block';
+    }
+
+    nextBtn.addEventListener('click', ()=>{
+      if(qi+1 < total){
+        finalState.idx++;
+        renderFinalQ();
+      } else {
+        showFinalResult();
+      }
+    });
+  }
+
+  function showFinalResult(){
+    const total = finalState.order.length;
+    const pct = finalState.score/total;
+    let position, msg;
+    if(pct === 1){ position='P1'; msg='Lights out and away — perfect race. You know this week cold.'; }
+    else if(pct >= 0.8){ position='P2'; msg='Podium finish. A couple of gaps to shore up before the real exam.'; }
+    else if(pct >= 0.6){ position='P5'; msg='Points finish, but there is pace left on the table — revisit the weak sectors.'; }
+    else { position='P15'; msg='Off the pace. Head back through the sectors and run this lap again.'; }
+
+    finalWrap.innerHTML = `
+      <div class="quiz-box" style="text-align:center;">
+        <div class="qnum">FINAL RESULT</div>
+        <div style="font-family:var(--font-display); font-weight:900; font-size:48px; color:var(--warning-amber); line-height:1;">${position}</div>
+        <div style="font-family:var(--font-mono); font-size:14px; margin:10px 0 4px; color:var(--telemetry-green);">${finalState.score} / ${total} CORRECT</div>
+        <p style="max-width:420px; margin:10px auto 16px; color:#D7D9DA;">${msg}</p>
+        <button class="btn" id="retryFinal">Run It Back →</button>
+      </div>`;
+    document.getElementById('retryFinal').addEventListener('click', ()=>{
+      finalState.order = shuffle(finalPool);
+      finalState.idx = 0;
+      finalState.score = 0;
+      renderFinalQ();
+    });
+
+    state.sectorComplete[4] = true;
+    updateTrack();
+    flagBanner.textContent = '🏁 CHEQUERED FLAG — Final Lap complete!';
+    flagBanner.classList.add('show');
+  }
+
+  updateTrack();
+})();
+</script>
+
+</body>
+</html>
